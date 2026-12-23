@@ -1,7 +1,6 @@
 package com.healthmarketscience.sqlbuilder.custom;
 
 import com.healthmarketscience.common.util.AppendableExt;
-import com.healthmarketscience.common.util.AppendeeObject;
 import com.healthmarketscience.sqlbuilder.Converter;
 import com.healthmarketscience.sqlbuilder.InsertQuery;
 import com.healthmarketscience.sqlbuilder.SqlContext;
@@ -22,8 +21,6 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.Date;
 import java.util.List;
-import java.util.stream.Collectors;
-import java.util.stream.StreamSupport;
 
 public class InsertMultipleValuesQuery extends InsertQuery {
     private SqlObjectList<SqlObjectList<SqlObject>> queryValues;
@@ -90,13 +87,20 @@ public class InsertMultipleValuesQuery extends InsertQuery {
 
         appendPrefixTo(app);
 
-        String values = StreamSupport.stream(queryValues.spliterator(), false)
-                .map(row -> StreamSupport.stream(row.spliterator(), false)
-                        .map(AppendeeObject::toString)
-                        .collect(Collectors.joining(",", "(", ")")))
-                .collect(Collectors.joining(","));
-
-        app.append("VALUES ").append(values);
+        // Values are written straight to the output: rendering each one to its own String first
+        // dominates the allocations of a large multi-row insert.
+        app.append("VALUES ");
+        String rowDelimiter = "";
+        for (SqlObjectList<SqlObject> row : queryValues) {
+            app.append(rowDelimiter).append("(");
+            String valueDelimiter = "";
+            for (SqlObject value : row) {
+                app.append(valueDelimiter).append(value);
+                valueDelimiter = ",";
+            }
+            app.append(")");
+            rowDelimiter = ",";
+        }
     }
 
     @Override
