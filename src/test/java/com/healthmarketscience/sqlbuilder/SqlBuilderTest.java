@@ -201,6 +201,22 @@ public class SqlBuilderTest extends BaseSqlTestCase {
         }
     }
 
+    public void testInsertMultipleValuesRendersValuesInOwnContext() {
+        // no explicit FROM: it is inferred from the column, even though the table is the insert target
+        Subquery maxCol2 = new Subquery(new SelectQuery()
+                .addCustomColumns(FunctionCall.max().addColumnParams(_table1_col2)));
+
+        String insertStr = new InsertMultipleValuesQuery(_table1)
+                .addColumns(Arrays.asList(_table1_col1, _table1_col2),
+                            Arrays.asList(Arrays.<Object>asList("a", maxCol2),
+                                          Arrays.<Object>asList("b", maxCol2)))
+                .toString();
+        checkResult(insertStr,
+                    "INSERT INTO Schema1.Table1 (col1,col2) VALUES " +
+                    "('a',(SELECT MAX(t0.col2) FROM Schema1.Table1 t0))," +
+                    "('b',(SELECT MAX(t0.col2) FROM Schema1.Table1 t0))");
+    }
+
     public void testInsertSelect() {
         SelectQuery selectQuery = new SelectQuery()
                 .addColumns(_table1_col1, _table1_col2, _table1_col3).validate();

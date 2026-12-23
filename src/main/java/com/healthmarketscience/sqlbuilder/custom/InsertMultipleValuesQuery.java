@@ -95,7 +95,12 @@ public class InsertMultipleValuesQuery extends InsertQuery {
             app.append(rowDelimiter).append("(");
             String valueDelimiter = "";
             for (SqlObject value : row) {
-                app.append(valueDelimiter).append(value);
+                app.append(valueDelimiter);
+                // a value must not see the context of this insert, otherwise a subquery on the
+                // same table loses its inferred FROM clause
+                app.setContext(null);
+                app.append(value);
+                app.setContext(newContext);
                 valueDelimiter = ",";
             }
             app.append(")");
